@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>报关单词连连看</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-image: url('游戏背景/背景图1.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+        
+        h1 {
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            font-size: 2.5em;
+            font-weight: bold;
+            background-color: rgba(0,0,0,0.3);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+        
+        #game-container {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            background-color: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+        
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(10, 80px);
+            grid-template-rows: repeat(10, 80px);
+            gap: 5px;
+            background-color: rgba(200,200,200,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .cell {
+            background-color: rgba(255,255,255,0.9);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-align: center;
+            padding: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .cell:hover {
+            background-color: rgba(240,240,240,0.9);
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        .cell.selected {
+            background-color: #ffeb3b;
+            box-shadow: 0 0 15px rgba(255, 235, 59, 0.7);
+            transform: scale(1.05);
+        }
+        
+        .cell.empty {
+            background-color: rgba(220,220,220,0.7);
+            cursor: default;
+            box-shadow: none;
+        }
+        
+        .cell.empty:hover {
+            background-color: rgba(220,220,220,0.7);
+            transform: none;
+        }
+        
+        #svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        path {
+            stroke: #4caf50;
+            stroke-width: 3;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        
+        #documents-container {
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: rgba(255,255,255,0.9);
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.15);
+            width: 860px;
+        }
+        
+        #documents-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        #collected-documents {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .document-item {
+            padding: 10px 16px;
+            background-color: #e3f2fd;
+            border-radius: 25px;
+            font-size: 14px;
+            color: #1976d2;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .document-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        #game-info {
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: #333;
+            text-align: center;
+            background-color: rgba(255,255,255,0.9);
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            max-width: 860px;
+        }
+        
+        #buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        #buttons-container button {
+            margin-top: 0;
+            width: 140px;
+        }
+        
+        button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        #hint-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        
+        #hint-btn:hover {
+            background-color: #f57c00;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        .cell.obstacle {
+            background-color: rgba(158,158,158,0.8);
+            cursor: not-allowed;
+            color: #616161;
+            font-weight: bold;
+        }
+        
+        .cell.obstacle:hover {
+            background-color: rgba(158,158,158,0.8);
+            transform: none;
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 准备页面 -->
+    <div id="start-screen" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100vw; position: fixed; top: 0; left: 0; background-image: url('游戏背景/背景图1.png'); background-size: cover; background-position: center; z-index: 1001;">
+        <h1 style="color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-size: 3em; font-weight: bold; background-color: rgba(0,0,0,0.3); padding: 20px 40px; border-radius: 15px; margin-bottom: 50px;">报关单词连连看</h1>
+        <button id="start-game-btn" style="padding: 20px 40px; font-size: 24px; background-color: #4caf50; color: white; border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease; font-weight: bold;">开始游戏</button>
+    </div>
+    
+    <h1>报关单词连连看</h1>
+    
+    <!-- 音频元素 -->
+    <audio id="background-music" loop>
+        <source src="背景音乐.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="error-sound">
+        <source src="游戏错误音效.mp3" type="audio/mpeg">
+    </audio>
+    
+    <!-- 音频控制 -->
+    <div id="audio-controls" style="margin-bottom: 20px;">
+        <button onclick="toggleMusic()" style="margin: 0 8px; padding: 10px 20px; font-size: 14px; background-color: #2196f3; color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: all 0.3s ease;">🎵 音乐</button>
+        <button onclick="muteMusic()" style="margin: 0 8px; padding: 10px 20px; font-size: 14px; background-color: #2196f3; color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: all 0.3s ease;">🔇 静音</button>
+    </div>
+    
+    <div id="documents-container">
+        <div id="documents-title">已收集单证：</div>
+        <div id="collected-documents"></div>
+    </div>
+    <div id="game-info">
+        游戏目标：将报关相关的英文单词与其正确的中文释义配对消除，连线最多允许两个拐角
+    </div>
+    <div id="game-container" style="display: none;">
+        <div id="game-board"></div>
+        <svg id="svg-container"></svg>
+        <div id="buttons-container">
+            <button id="hint-btn" onclick="getHint()">提示</button>
+            <button id="next-level-btn" onclick="nextLevel()" style="display: none;">下一关</button>
+            <button onclick="restartGame()">重新开始</button>
+        </div>
+    </div>
+    
+    <!-- 自定义弹窗 -->
+    <div id="custom-alert" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); z-index: 1000; font-size: 18px; text-align: center; max-width: 80%;">
+        <div id="alert-message"></div>
+    </div>
+
+    <script>
+        // 音频控制
+        const backgroundMusic = document.getElementById('background-music');
+        const errorSound = document.getElementById('error-sound');
+        let musicPlaying = false;
+        
+        // 自动播放背景音乐
+        function autoplayMusic() {
+            backgroundMusic.play().catch(e => {
+                console.log('自动播放被阻止，需要用户交互后才能播放');
+            });
+            musicPlaying = true;
+        }
+        
+        // 播放错误音效（1.5秒后停止）
+        function playErrorSound() {
+            errorSound.currentTime = 0;
+            errorSound.play();
+            setTimeout(() => {
+                errorSound.pause();
+                errorSound.currentTime = 0;
+            }, 1500);
+        }
+        
+        // 切换音乐播放状态
+        function toggleMusic() {
+            if (musicPlaying) {
+                backgroundMusic.pause();
+            } else {
+                backgroundMusic.play();
+            }
+            musicPlaying = !musicPlaying;
+        }
+        
+        // 静音
+        function muteMusic() {
+            backgroundMusic.muted = !backgroundMusic.muted;
+            errorSound.muted = !errorSound.muted;
+        }
+        
+        // 自定义弹窗函数
+        function showAlert(message, duration = 2000) {
+            const alertElement = document.getElementById('custom-alert');
+            const messageElement = document.getElementById('alert-message');
+            
+            // 设置消息内容
+            messageElement.textContent = message;
+            
+            // 显示弹窗
+            alertElement.style.display = 'block';
+            
+            // 添加淡入效果
+            alertElement.style.opacity = '0';
+            alertElement.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => {
+                alertElement.style.opacity = '1';
+            }, 10);
+            
+            // 自动消失
+            setTimeout(() => {
+                // 淡出效果
+                alertElement.style.opacity = '0';
+                setTimeout(() => {
+                    alertElement.style.display = 'none';
+                }, 300);
+            }, duration);
+        }
+        
+        // 预定义10组报关相关单词
+        const wordPairsLevel1 = [
+            { en: 'FOB', zh: '离岸价' },
+            { en: 'CIF', zh: '到岸价' },
+            { en: 'Invoice', zh: '发票' },
+            { en: 'Customs', zh: '海关' },
+            { en: 'Declaration', zh: '申报' },
+            { en: 'Tariff', zh: '关税' },
+            { en: 'Duty', zh: '税费' },
+            { en: 'Bill of Lading', zh: '提单' },
+            { en: 'Certificate of Origin', zh: '原产地证' },
+            { en: 'Inspection', zh: '检验' }
+        ];
+        
+        // 第二关单词集合
+        const wordPairsLevel2 = [
+            { en: 'FOB', zh: '离岸价' },
+            { en: 'CIF', zh: '到岸价' },
+            { en: 'Invoice', zh: '发票' },
+            { en: 'Customs', zh: '海关' },
+            { en: 'Declaration', zh: '申报' },
+            { en: 'Tariff', zh: '关税' },
+            { en: 'Duty', zh: '税费' },
+            { en: 'Bill of Lading', zh: '提单' },
+            { en: 'Certificate of Origin', zh: '原产地证' },
+            { en: 'Inspection', zh: '检验' },
+            { en: 'L/C', zh: '信用证' },
+            { en: '托收', zh: 'Collection' },
+            { en: 'Shortage', zh: '短装' },
+            { en: 'Overload', zh: '溢装' },
+            { en: 'Net Weight', zh: '净重' },
+            { en: 'Gross Weight', zh: '毛重' }
+        ];
+        
+        // 第三关单词集合
+        const wordPairsLevel3 = [
+            { en: 'FOB', zh: '离岸价' },
+            { en: 'CIF', zh: '到岸价' },
+            { en: 'Invoice', zh: '发票' },
+            { en: 'Customs', zh: '海关' },
+            { en: 'Declaration', zh: '申报' },
+            { en: 'Tariff', zh: '关税' },
+            { en: 'Duty', zh: '税费' },
+            { en: 'Bill of Lading', zh: '提单' },
+            { en: 'Certificate of Origin', zh: '原产地证' },
+            { en: 'Inspection', zh: '检验' },
+            { en: 'L/C', zh: '信用证' },
+            { en: '托收', zh: 'Collection' },
+            { en: 'Shortage', zh: '短装' },
+            { en: 'Overload', zh: '溢装' },
+            { en: 'Net Weight', zh: '净重' },
+            { en: 'Gross Weight', zh: '毛重' },
+            { en: 'Packing List', zh: '装箱单' },
+            { en: 'Commercial Invoice', zh: '商业发票' },
+            { en: 'Insurance Policy', zh: '保险单' },
+            { en: 'Certificate of Quality', zh: '品质证书' },
+            { en: 'Certificate of Quantity', zh: '数量证书' },
+            { en: 'Shipping Mark', zh: '唛头' },
+            { en: 'Port of Loading', zh: '装货港' },
+            { en: 'Port of Destination', zh: '目的港' },
+            { en: 'Transshipment', zh: '转船' }
+        ];
+        
+        // 第四关单词集合 - 贸易流程
+        const wordPairsLevel4 = [
+            // 交易前准备
+            { en: 'Market Research', zh: '市场调研' },
+            { en: 'Customer Development', zh: '客户开发' },
+            { en: 'Qualification Preparation', zh: '资质准备' },
+            // 合同磋商与签订
+            { en: 'Inquiry', zh: '询盘' },
+            { en: 'Offer', zh: '发盘' },
+            { en: 'Counter Offer', zh: '还盘' },
+            { en: 'Acceptance', zh: '接受' },
+            { en: 'Contract Signing', zh: '签订合同' },
+            // 合同履行卖方义务
+            { en: 'Goods Preparation', zh: '备货生产' },
+            { en: 'Commodity Inspection', zh: '商检报关' },
+            { en: 'Shipping and Insurance', zh: '安排运输与保险' },
+            { en: 'Document Preparation', zh: '制单结汇' },
+            // 合同履行买方义务
+            { en: 'L/C Application', zh: '申请开证' },
+            { en: 'Payment for Documents', zh: '付款赎单' },
+            { en: 'Customs Clearance', zh: '报关提货' },
+            { en: 'Inspection and Receipt', zh: '验货收货' },
+            // 后续收尾
+            { en: 'Filing', zh: '归档' },
+            { en: 'After-sales Service', zh: '售后服务' },
+            { en: 'Dispute Resolution', zh: '争议解决' }
+        ];
+
+        // 单证列表
+        const documents = ['商业发票', '装箱单', '提单'];
+        // 已收集单证
+        let collectedDocuments = [];
+
+        // 游戏状态
+        let gameBoard = [];
+        let selectedCell = null;
+        let svgContainer = null;
+        let currentPhase = 'collect'; // collect: 收集单证阶段, process: 流程排序阶段
+        let processOrder = [];
+        let currentProcessIndex = 0;
+        let currentLevel = 1; // 当前关卡
+
+        // 初始化游戏
+        function initGame() {
+            // 重置游戏状态
+            collectedDocuments = [];
+            currentPhase = 'collect';
+            currentProcessIndex = 0;
+            processOrder = [];
+            
+            // 清空游戏板和单证区域
+            document.getElementById('game-board').innerHTML = '';
+            document.getElementById('svg-container').innerHTML = '';
+            document.getElementById('collected-documents').innerHTML = '';
+            
+            // 更新游戏信息显示当前关卡
+            document.getElementById('game-info').innerHTML = `关卡：${currentLevel} - 游戏目标：将报关相关的英文单词与其正确的中文释义配对消除，连线最多允许两个拐角`;
+            
+            // 根据当前关卡选择单词集合
+            let currentWordPairs;
+            switch (currentLevel) {
+                case 1:
+                    currentWordPairs = wordPairsLevel1;
+                    break;
+                case 2:
+                    currentWordPairs = wordPairsLevel2;
+                    break;
+                case 3:
+                    currentWordPairs = wordPairsLevel3;
+                    break;
+                case 4:
+                    currentWordPairs = wordPairsLevel4;
+                    break;
+                default:
+                    currentWordPairs = wordPairsLevel1;
+            }
+            
+            // 显示或隐藏下一关按钮
+            const nextLevelBtn = document.getElementById('next-level-btn');
+            if (currentLevel >= 1 && currentLevel <= 4) {
+                nextLevelBtn.style.display = 'block';
+            } else {
+                nextLevelBtn.style.display = 'none';
+            }
+            
+            // 准备单词
+            const words = [];
+            currentWordPairs.forEach(pair => {
+                words.push({ text: pair.en, type: 'en', pair: pair.zh });
+                words.push({ text: pair.zh, type: 'zh', pair: pair.en });
+            });
+            
+            // 填充剩余格子（用空对象表示）
+            while (words.length < 100) {
+                words.push({ text: '', type: 'empty' });
+            }
+            
+            // 随机打乱单词
+            shuffleArray(words);
+            
+            // 创建游戏板
+            gameBoard = [];
+            // 首先创建全空的游戏板
+            for (let i = 0; i < 10; i++) {
+                const row = [];
+                for (let j = 0; j < 10; j++) {
+                    row.push({ text: '', type: 'empty' });
+                }
+                gameBoard.push(row);
+            }
+            
+            // 放置单词
+            const positions = [];
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    positions.push({ row: i, col: j });
+                }
+            }
+            shuffleArray(positions);
+            
+            for (let i = 0; i < words.length; i++) {
+                if (i >= positions.length) break;
+                const pos = positions[i];
+                gameBoard[pos.row][pos.col] = words[i];
+            }
+            
+            // 然后在剩余的空位置添加障碍物（3%的概率）
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    const cell = gameBoard[i][j];
+                    if (cell.type === 'empty' && Math.random() < 0.03) {
+                        gameBoard[i][j] = { text: '障碍', type: 'obstacle' };
+                    }
+                }
+            }
+            
+            // 最后创建UI元素
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    const cell = gameBoard[i][j];
+                    const cellElement = document.createElement('div');
+                    
+                    if (cell.type === 'obstacle') {
+                        cellElement.className = 'cell obstacle';
+                        cellElement.textContent = cell.text;
+                        // 障碍格不需要点击事件
+                    } else {
+                        cellElement.className = 'cell' + (cell.type === 'empty' ? ' empty' : '');
+                        cellElement.textContent = cell.text;
+                        if (cell.type !== 'empty') {
+                            cellElement.addEventListener('click', () => handleCellClick(i, j));
+                        }
+                    }
+                    
+                    cellElement.dataset.row = i;
+                    cellElement.dataset.col = j;
+                    document.getElementById('game-board').appendChild(cellElement);
+                }
+            }
+            
+            // 获取SVG容器
+            svgContainer = document.getElementById('svg-container');
+            svgContainer.setAttribute('width', '860');
+            svgContainer.setAttribute('height', '860');
+        }
+
+        // 随机打乱数组
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 处理格子点击
+        function handleCellClick(row, col) {
+            const cell = gameBoard[row][col];
+            
+            // 如果点击的是空格子或障碍格，直接返回
+            if (cell.type === 'empty' || cell.type === 'obstacle') return;
+            
+            // 如果已经选中了一个格子
+            if (selectedCell) {
+                // 如果点击的是同一个格子，取消选中
+                if (selectedCell.row === row && selectedCell.col === col) {
+                    deselectCell();
+                    return;
+                }
+                
+                // 检查两个格子是否互为配对
+                const selectedWord = gameBoard[selectedCell.row][selectedCell.col];
+                if (selectedWord.pair === cell.text) {
+                    // 检查路径是否有效
+                    const path = findPath(selectedCell.row, selectedCell.col, row, col);
+                    if (path) {
+                        // 绘制路径
+                        drawPath(path);
+                        
+                        // 延迟消除格子
+                        setTimeout(() => {
+                            // 消除两个格子
+                            gameBoard[selectedCell.row][selectedCell.col] = { text: '', type: 'empty' };
+                            gameBoard[row][col] = { text: '', type: 'empty' };
+                            
+                            // 更新UI
+                            updateCellUI(selectedCell.row, selectedCell.col);
+                            updateCellUI(row, col);
+                            
+                            // 检查是否需要收集单证
+                            checkDocumentCollection(selectedWord, cell);
+                            
+                            // 清除选中状态
+                            deselectCell();
+                            
+                            // 清除路径
+                            clearPath();
+                            
+                            // 检查游戏是否结束
+                            checkGameEnd();
+                        }, 500);
+                    } else {
+                        // 路径无效，取消选中
+                        deselectCell();
+                        playErrorSound();
+                        showAlert('路径无效，最多允许两个拐角！');
+                    }
+                } else {
+                    // 配对失败，取消选中
+                    deselectCell();
+                    playErrorSound();
+                    showAlert('配对失败，请选择正确的翻译！');
+                }
+            } else {
+                // 第一次点击，选中格子
+                selectedCell = { row, col };
+                document.querySelector(`[data-row="${row}"][data-col="${col}"]`).classList.add('selected');
+            }
+        }
+
+        // 取消选中格子
+        function deselectCell() {
+            if (selectedCell) {
+                document.querySelector(`[data-row="${selectedCell.row}"][data-col="${selectedCell.col}"]`).classList.remove('selected');
+                selectedCell = null;
+            }
+            clearPath();
+        }
+
+        // 更新格子UI
+        function updateCellUI(row, col) {
+            const cellElement = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            const cell = gameBoard[row][col];
+            cellElement.textContent = cell.text;
+            cellElement.className = 'cell' + (cell.type === 'empty' ? ' empty' : '');
+        }
+
+        // 查找路径（最多两个拐角）
+        function findPath(startRow, startCol, endRow, endCol) {
+            // 尝试直线路径（0个拐角）
+            if (canConnectDirectly(startRow, startCol, endRow, endCol)) {
+                return [{ row: startRow, col: startCol }, { row: endRow, col: endCol }];
+            }
+            
+            // 尝试一个拐角的路径
+            const oneTurnPath = findOneTurnPath(startRow, startCol, endRow, endCol);
+            if (oneTurnPath) {
+                return oneTurnPath;
+            }
+            
+            // 尝试两个拐角的路径
+            const twoTurnPath = findTwoTurnPath(startRow, startCol, endRow, endCol);
+            if (twoTurnPath) {
+                return twoTurnPath;
+            }
+            
+            return null;
+        }
+
+        // 检查是否可以直接连接（同一行或同一列，且中间没有障碍物）
+        function canConnectDirectly(row1, col1, row2, col2) {
+            // 不是同一行也不是同一列
+            if (row1 !== row2 && col1 !== col2) {
+                return false;
+            }
+            
+            // 同一行
+            if (row1 === row2) {
+                const minCol = Math.min(col1, col2);
+                const maxCol = Math.max(col1, col2);
+                for (let col = minCol + 1; col < maxCol; col++) {
+                    if (gameBoard[row1][col].type !== 'empty') {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            
+            // 同一列
+            if (col1 === col2) {
+                const minRow = Math.min(row1, row2);
+                const maxRow = Math.max(row1, row2);
+                for (let row = minRow + 1; row < maxRow; row++) {
+                    if (gameBoard[row][col1].type !== 'empty') {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            
+            return false;
+        }
+
+        // 检查是否需要收集单证
+        function checkDocumentCollection(word1, word2) {
+            // 检查是否是特定的单词对
+            const text1 = word1.text;
+            const text2 = word2.text;
+            
+            // 检查是否是发票对
+            if ((text1 === 'Invoice' && text2 === '发票') || (text1 === '发票' && text2 === 'Invoice') || 
+                (text1 === 'Commercial Invoice' && text2 === '商业发票') || (text1 === '商业发票' && text2 === 'Commercial Invoice')) {
+                collectDocument('商业发票');
+            }
+            // 检查是否是提单对
+            else if ((text1 === 'Bill of Lading' && text2 === '提单') || (text1 === '提单' && text2 === 'Bill of Lading')) {
+                collectDocument('提单');
+            }
+            // 检查是否是信用证对
+            else if ((text1 === 'L/C' && text2 === '信用证') || (text1 === '信用证' && text2 === 'L/C')) {
+                collectDocument('信用证');
+            }
+            // 检查是否是原产地证对
+            else if ((text1 === 'Certificate of Origin' && text2 === '原产地证') || (text1 === '原产地证' && text2 === 'Certificate of Origin')) {
+                collectDocument('原产地证书');
+            }
+            // 检查是否是装箱单对
+            else if ((text1 === 'Packing List' && text2 === '装箱单') || (text1 === '装箱单' && text2 === 'Packing List')) {
+                collectDocument('装箱单');
+            }
+            // 检查是否是保险单对
+            else if ((text1 === 'Insurance Policy' && text2 === '保险单') || (text1 === '保险单' && text2 === 'Insurance Policy')) {
+                collectDocument('保险单');
+            }
+            // 检查是否是品质证书对
+            else if ((text1 === 'Certificate of Quality' && text2 === '品质证书') || (text1 === '品质证书' && text2 === 'Certificate of Quality')) {
+                collectDocument('品质证书');
+            }
+            // 检查是否是数量证书对
+            else if ((text1 === 'Certificate of Quantity' && text2 === '数量证书') || (text1 === '数量证书' && text2 === 'Certificate of Quantity')) {
+                collectDocument('数量证书');
+            }
+        }
+
+        // 收集单证
+        function collectDocument(documentName) {
+            // 检查是否已经收集过
+            if (!collectedDocuments.includes(documentName)) {
+                // 添加到已收集列表
+                collectedDocuments.push(documentName);
+                
+                
+                
+                // 显示提示
+                showAlert(`获得：${documentName}`);
+                
+                // 更新单证区域
+                const documentElement = document.createElement('div');
+                documentElement.className = 'document-item';
+                documentElement.textContent = documentName;
+                documentElement.style.animation = 'fadeIn 0.5s ease-in-out';
+                document.getElementById('collected-documents').appendChild(documentElement);
+            }
+        }
+
+        // 检查是否消除了所有单词
+        function checkAllWordsCleared() {
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    const cell = gameBoard[row][col];
+                    if (cell.type !== 'empty' && cell.type !== 'obstacle') {
+                        // 还有单词未消除
+                        return;
+                    }
+                }
+            }
+            
+            // 所有单词都已消除
+            if (currentLevel < 4) {
+                const nextLevel = currentLevel + 1;
+                showAlert(`恭喜！你已通过第${currentLevel}关，准备进入第${nextLevel}关！`);
+                currentLevel = nextLevel;
+                initGame();
+            } else if (currentLevel === 4) {
+                const nextLevel = currentLevel + 1;
+                showAlert(`恭喜！你已通过第${currentLevel}关，准备进入第${nextLevel}关！`);
+                currentLevel = nextLevel;
+                startAttributionChallenge();
+            } else {
+                showAlert('恭喜！你已完成所有关卡！');
+                currentLevel = 1;
+                initGame();
+            }
+        }
+        // 开始流程排序挑战
+        function startProcessChallenge() {
+            currentPhase = 'process';
+            currentProcessIndex = 0;
+            
+            // 报关流程
+            const processSteps = [
+                { en: 'Declaration', zh: '申报' },
+                { en: 'Inspection', zh: '查验' },
+                { en: 'Tariff', zh: '征税' },
+                { en: 'Release', zh: '放行' }
+            ];
+            
+            // 准备流程单词
+            const processWords = [];
+            processSteps.forEach(step => {
+                processWords.push({ text: step.en, type: 'en', pair: step.zh, stepIndex: currentProcessIndex });
+                processWords.push({ text: step.zh, type: 'zh', pair: step.en, stepIndex: currentProcessIndex });
+                currentProcessIndex++;
+            });
+            
+            // 清空游戏板
+            document.getElementById('game-board').innerHTML = '';
+            document.getElementById('svg-container').innerHTML = '';
+            
+            // 重置游戏板
+            gameBoard = [];
+            for (let i = 0; i < 10; i++) {
+                const row = [];
+                for (let j = 0; j < 10; j++) {
+                    // 填充空格子
+                    row.push({ text: '', type: 'empty' });
+                    
+                    const cell = document.createElement('div');
+                    cell.className = 'cell empty';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    document.getElementById('game-board').appendChild(cell);
+                }
+                gameBoard.push(row);
+            }
+            
+            // 随机放置流程单词
+            const positions = [];
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    positions.push({ row: i, col: j });
+                }
+            }
+            shuffleArray(positions);
+            
+            for (let i = 0; i < processWords.length; i++) {
+                const pos = positions[i];
+                gameBoard[pos.row][pos.col] = processWords[i];
+                
+                const cell = document.querySelector(`[data-row="${pos.row}"][data-col="${pos.col}"]`);
+                cell.className = 'cell';
+                cell.textContent = processWords[i].text;
+                cell.addEventListener('click', () => handleProcessClick(pos.row, pos.col));
+            }
+            
+            // 重置流程状态
+            currentProcessIndex = 0;
+            processOrder = [];
+        }
+
+        // 处理流程排序挑战中的点击
+        function handleProcessClick(row, col) {
+            const cell = gameBoard[row][col];
+            
+            // 如果点击的是空格子或障碍格，直接返回
+            if (cell.type === 'empty' || cell.type === 'obstacle') return;
+            
+            // 检查是否是当前步骤
+            if (cell.stepIndex === currentProcessIndex) {
+                // 如果已经选中了一个格子
+                if (selectedCell) {
+                    // 如果点击的是同一个格子，取消选中
+                    if (selectedCell.row === row && selectedCell.col === col) {
+                        deselectCell();
+                        return;
+                    }
+                    
+                    // 检查两个格子是否互为配对
+                    const selectedWord = gameBoard[selectedCell.row][selectedCell.col];
+                    if (selectedWord.pair === cell.text && selectedWord.stepIndex === cell.stepIndex) {
+                        // 检查路径是否有效
+                        const path = findPath(selectedCell.row, selectedCell.col, row, col);
+                        if (path) {
+                            // 绘制路径
+                            drawPath(path);
+                            
+                            // 延迟消除格子
+                            setTimeout(() => {
+                                // 消除两个格子
+                                gameBoard[selectedCell.row][selectedCell.col] = { text: '', type: 'empty' };
+                                gameBoard[row][col] = { text: '', type: 'empty' };
+                                
+                                // 更新UI
+                                updateCellUI(selectedCell.row, selectedCell.col);
+                                updateCellUI(row, col);
+                                
+                                // 清除选中状态
+                                deselectCell();
+                                
+                                // 清除路径
+                                clearPath();
+                                
+                                // 进入下一步
+                                currentProcessIndex++;
+                                
+                                // 检查流程是否完成
+                                if (currentProcessIndex === 4) {
+                                    showAlert('恭喜你，完成了所有报关流程！');
+                                    // 重新开始游戏
+                                    setTimeout(initGame, 1000);
+                                }
+                            }, 500);
+                        } else {
+                            // 路径无效，取消选中
+                            deselectCell();
+                            showAlert('路径无效，最多允许两个拐角！');
+                        }
+                    } else {
+                        // 配对失败，取消选中
+                        deselectCell();
+                        showAlert('配对失败，请选择正确的翻译！');
+                    }
+                } else {
+                    // 第一次点击，选中格子
+                    selectedCell = { row, col };
+                    document.querySelector(`[data-row="${row}"][data-col="${col}"]`).classList.add('selected');
+                }
+            } else {
+                // 流程错误
+                showAlert('流程错误，请重新开始此环节');
+                // 重置流程
+                startProcessChallenge();
+            }
+        }
+
+        // 查找一个拐角的路径
+        function findOneTurnPath(startRow, startCol, endRow, endCol) {
+            // 尝试第一个拐角点（startRow, endCol）
+            if (gameBoard[startRow][endCol].type === 'empty' && 
+                canConnectDirectly(startRow, startCol, startRow, endCol) && 
+                canConnectDirectly(startRow, endCol, endRow, endCol)) {
+                return [{ row: startRow, col: startCol }, { row: startRow, col: endCol }, { row: endRow, col: endCol }];
+            }
+            
+            // 尝试第二个拐角点（endRow, startCol）
+            if (gameBoard[endRow][startCol].type === 'empty' && 
+                canConnectDirectly(startRow, startCol, endRow, startCol) && 
+                canConnectDirectly(endRow, startCol, endRow, endCol)) {
+                return [{ row: startRow, col: startCol }, { row: endRow, col: startCol }, { row: endRow, col: endCol }];
+            }
+            
+            return null;
+        }
+
+        // 查找两个拐角的路径
+        function findTwoTurnPath(startRow, startCol, endRow, endCol) {
+            // 尝试所有可能的两个拐角点
+            // 先尝试水平方向延伸
+            for (let col = 0; col < 10; col++) {
+                if (col === startCol || col === endCol) continue;
+                if (gameBoard[startRow][col].type === 'empty' && gameBoard[endRow][col].type === 'empty') {
+                    if (canConnectDirectly(startRow, startCol, startRow, col) && 
+                        canConnectDirectly(startRow, col, endRow, col) && 
+                        canConnectDirectly(endRow, col, endRow, endCol)) {
+                        return [{ row: startRow, col: startCol }, { row: startRow, col: col }, { row: endRow, col: col }, { row: endRow, col: endCol }];
+                    }
+                }
+            }
+            
+            // 尝试垂直方向延伸
+            for (let row = 0; row < 10; row++) {
+                if (row === startRow || row === endRow) continue;
+                if (gameBoard[row][startCol].type === 'empty' && gameBoard[row][endCol].type === 'empty') {
+                    if (canConnectDirectly(startRow, startCol, row, startCol) && 
+                        canConnectDirectly(row, startCol, row, endCol) && 
+                        canConnectDirectly(row, endCol, endRow, endCol)) {
+                        return [{ row: startRow, col: startCol }, { row: row, col: startCol }, { row: row, col: endCol }, { row: endRow, col: endCol }];
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // 绘制路径
+        function drawPath(path) {
+            clearPath();
+            
+            if (path.length < 2) return;
+            
+            let d = '';
+            for (let i = 0; i < path.length; i++) {
+                const x = path[i].col * 85 + 40;
+                const y = path[i].row * 85 + 40;
+                if (i === 0) {
+                    d += `M ${x} ${y}`;
+                } else {
+                    d += ` L ${x} ${y}`;
+                }
+            }
+            
+            const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pathElement.setAttribute('d', d);
+            pathElement.setAttribute('id', 'connection-path');
+            svgContainer.appendChild(pathElement);
+        }
+
+        // 清除路径
+        function clearPath() {
+            const pathElement = document.getElementById('connection-path');
+            if (pathElement) {
+                pathElement.remove();
+            }
+        }
+
+        // 检查游戏是否结束
+        function checkGameEnd() {
+            // 所有关卡都需要消除所有单词
+            checkAllWordsCleared();
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            initGame();
+        }
+        
+        // 获取提示
+        function getHint() {
+            // 查找所有可以配对的单元格
+            for (let row1 = 0; row1 < 10; row1++) {
+                for (let col1 = 0; col1 < 10; col1++) {
+                    const cell1 = gameBoard[row1][col1];
+                    if (cell1.type === 'empty' || cell1.type === 'obstacle') continue;
+                    
+                    for (let row2 = row1; row2 < 10; row2++) {
+                        for (let col2 = (row2 === row1 ? col1 + 1 : 0); col2 < 10; col2++) {
+                            const cell2 = gameBoard[row2][col2];
+                            if (cell2.type === 'empty' || cell2.type === 'obstacle') continue;
+                            
+                            // 检查是否是配对
+                            if (cell1.pair === cell2.text) {
+                                // 检查路径是否有效
+                                const path = findPath(row1, col1, row2, col2);
+                                if (path) {
+                                    // 高亮显示这两个单元格
+                                    const cellElement1 = document.querySelector(`[data-row="${row1}"][data-col="${col1}"]`);
+                                    const cellElement2 = document.querySelector(`[data-row="${row2}"][data-col="${col2}"]`);
+                                    
+                                    cellElement1.style.backgroundColor = '#ffeb3b';
+                                    cellElement2.style.backgroundColor = '#ffeb3b';
+                                    
+                                    // 绘制路径
+                                    drawPath(path);
+                                    
+                                    // 3秒后恢复单元格颜色
+                                    setTimeout(() => {
+                                        cellElement1.style.backgroundColor = '';
+                                        cellElement2.style.backgroundColor = '';
+                                        clearPath();
+                                    }, 3000);
+                                    
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // 没有找到可配对的单元格
+            showAlert('没有找到可配对的单词');
+        }
+
+        // 进入下一关
+        function nextLevel() {
+            if (currentLevel < 4) {
+                const nextLevel = currentLevel + 1;
+                showAlert(`准备进入第${nextLevel}关！`);
+                currentLevel = nextLevel;
+                initGame();
+            } else if (currentLevel === 4) {
+                const nextLevel = currentLevel + 1;
+                showAlert(`准备进入第${nextLevel}关！`);
+                currentLevel = nextLevel;
+                startAttributionChallenge();
+            } else {
+                showAlert('恭喜！你已完成所有关卡！');
+                // 跳回准备页面
+                setTimeout(() => {
+                    currentLevel = 1;
+                    document.getElementById('start-screen').style.display = 'flex';
+                    document.getElementById('game-container').style.display = 'none';
+                    // 重置游戏状态
+                    collectedDocuments = [];
+                    currentPhase = 'collect';
+                    currentProcessIndex = 0;
+                    processOrder = [];
+                }, 2000);
+            }
+        }
+
+        // 开始归属关系挑战（第五关）
+        function startAttributionChallenge() {
+            currentPhase = 'attribution';
+            
+            // 归属类别
+            const categories = [
+                { id: 'preTransaction', name: '交易前的准备' },
+                { id: 'contractNegotiation', name: '合同磋商与签订' },
+                { id: 'sellerObligations', name: '合同履行的卖方义务' },
+                { id: 'buyerObligations', name: '合同履行的买方义务' },
+                { id: 'followUp', name: '后续收尾' }
+            ];
+            
+            // 归属项目
+            const attributionItems = [
+                // 交易前的准备
+                { text: '市场调研', category: 'preTransaction' },
+                { text: '客户开发', category: 'preTransaction' },
+                { text: '资质准备', category: 'preTransaction' },
+                // 合同磋商与签订
+                { text: '询盘', category: 'contractNegotiation' },
+                { text: '发盘', category: 'contractNegotiation' },
+                { text: '还盘', category: 'contractNegotiation' },
+                { text: '接受', category: 'contractNegotiation' },
+                { text: '签订合同', category: 'contractNegotiation' },
+                // 合同履行的卖方义务
+                { text: '备货生产', category: 'sellerObligations' },
+                { text: '商检报关', category: 'sellerObligations' },
+                { text: '安排运输与保险', category: 'sellerObligations' },
+                { text: '制单结汇', category: 'sellerObligations' },
+                // 合同履行的买方义务
+                { text: '申请开证', category: 'buyerObligations' },
+                { text: '付款赎单', category: 'buyerObligations' },
+                { text: '报关提货', category: 'buyerObligations' },
+                { text: '验货收货', category: 'buyerObligations' },
+                // 后续收尾
+                { text: '归档', category: 'followUp' },
+                { text: '售后服务', category: 'followUp' },
+                { text: '争议解决', category: 'followUp' }
+            ];
+            
+            // 清空游戏板
+            document.getElementById('game-board').innerHTML = '';
+            document.getElementById('svg-container').innerHTML = '';
+            
+            // 更新游戏信息
+            document.getElementById('game-info').innerHTML = `关卡：5 - 游戏目标：将项目拖放到正确的归属类别中`;
+            
+            // 创建类别盘子
+            const gameBoard = document.getElementById('game-board');
+            gameBoard.style.display = 'flex';
+            gameBoard.style.flexDirection = 'column';
+            gameBoard.style.alignItems = 'center';
+            gameBoard.style.gap = '20px';
+            
+            // 创建类别区域
+            categories.forEach(category => {
+                const categoryContainer = document.createElement('div');
+                categoryContainer.className = 'category-container';
+                categoryContainer.style.display = 'flex';
+                categoryContainer.style.alignItems = 'center';
+                categoryContainer.style.gap = '10px';
+                categoryContainer.style.width = '100%';
+                categoryContainer.style.padding = '10px';
+                categoryContainer.style.backgroundColor = '#f5f5f5';
+                categoryContainer.style.borderRadius = '5px';
+                categoryContainer.dataset.category = category.id;
+                
+                // 类别标签
+                const categoryLabel = document.createElement('div');
+                categoryLabel.className = 'category-label';
+                categoryLabel.style.fontWeight = 'bold';
+                categoryLabel.style.width = '200px';
+                categoryLabel.style.textAlign = 'center';
+                categoryLabel.style.padding = '10px';
+                categoryLabel.style.backgroundColor = '#e3f2fd';
+                categoryLabel.style.borderRadius = '5px';
+                categoryLabel.textContent = category.name;
+                
+                // 放置区域
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone';
+                dropZone.style.display = 'flex';
+                dropZone.style.flexWrap = 'wrap';
+                dropZone.style.flexGrow = '1';
+                dropZone.style.minHeight = '80px';
+                dropZone.style.padding = '10px';
+                dropZone.style.backgroundColor = '#ffffff';
+                dropZone.style.border = '2px dashed #9e9e9e';
+                dropZone.style.borderRadius = '5px';
+                dropZone.dataset.category = category.id;
+                
+                // 添加放置事件
+                dropZone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.style.borderColor = '#4caf50';
+                });
+                
+                dropZone.addEventListener('dragleave', function() {
+                    this.style.borderColor = '#9e9e9e';
+                });
+                
+                dropZone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.style.borderColor = '#9e9e9e';
+                    const itemId = e.dataTransfer.getData('text/plain');
+                    const item = document.getElementById(itemId);
+                    if (item) {
+                        const correctCategory = item.dataset.category;
+                        const droppedCategory = this.dataset.category;
+                        
+                        if (correctCategory !== droppedCategory) {
+                            playErrorSound();
+                        }
+                        
+                        this.appendChild(item);
+                        item.dataset.currentCategory = this.dataset.category;
+                        checkAttributionCompletion();
+                    }
+                });
+                
+                categoryContainer.appendChild(categoryLabel);
+                categoryContainer.appendChild(dropZone);
+                gameBoard.appendChild(categoryContainer);
+            });
+            
+            // 创建项目容器
+            const itemsContainer = document.createElement('div');
+            itemsContainer.className = 'items-container';
+            itemsContainer.style.display = 'flex';
+            itemsContainer.style.flexWrap = 'wrap';
+            itemsContainer.style.gap = '10px';
+            itemsContainer.style.width = '100%';
+            itemsContainer.style.padding = '10px';
+            itemsContainer.style.backgroundColor = '#f5f5f5';
+            itemsContainer.style.borderRadius = '5px';
+            itemsContainer.style.marginTop = '20px';
+            
+            // 随机打乱项目顺序
+            shuffleArray(attributionItems);
+            
+            // 添加项目
+            attributionItems.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.id = `item-${index}`;
+                itemElement.className = 'attribution-item';
+                itemElement.style.padding = '10px 15px';
+                itemElement.style.backgroundColor = '#ffffff';
+                itemElement.style.border = '1px solid #e0e0e0';
+                itemElement.style.borderRadius = '20px';
+                itemElement.style.cursor = 'move';
+                itemElement.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+                itemElement.textContent = item.text;
+                itemElement.dataset.category = item.category;
+                itemElement.dataset.currentCategory = 'unplaced';
+                
+                // 添加拖拽事件
+                itemElement.draggable = true;
+                itemElement.addEventListener('dragstart', function(e) {
+                    e.dataTransfer.setData('text/plain', this.id);
+                    this.style.opacity = '0.5';
+                });
+                
+                itemElement.addEventListener('dragend', function() {
+                    this.style.opacity = '1';
+                });
+                
+                itemsContainer.appendChild(itemElement);
+            });
+            
+            gameBoard.appendChild(itemsContainer);
+        }
+        
+        // 检查归属关系挑战是否完成
+        function checkAttributionCompletion() {
+            const items = document.querySelectorAll('.attribution-item');
+            let allCorrect = true;
+            
+            items.forEach(item => {
+                const correctCategory = item.dataset.category;
+                const currentCategory = item.dataset.currentCategory;
+                
+                if (currentCategory !== correctCategory) {
+                    allCorrect = false;
+                }
+            });
+            
+            if (allCorrect) {
+                showAlert('恭喜！你已正确完成所有归属关系放置！');
+                setTimeout(() => {
+                    // 跳回准备页面
+                    currentLevel = 1;
+                    document.getElementById('start-screen').style.display = 'flex';
+                    document.getElementById('game-container').style.display = 'none';
+                    // 重置游戏状态
+                    collectedDocuments = [];
+                    currentPhase = 'collect';
+                    currentProcessIndex = 0;
+                    processOrder = [];
+                }, 2000);
+            }
+        }
+
+        // 开始游戏按钮点击事件
+        document.getElementById('start-game-btn').addEventListener('click', function() {
+            // 隐藏准备页面
+            document.getElementById('start-screen').style.display = 'none';
+            // 显示游戏容器
+            document.getElementById('game-container').style.display = 'flex';
+            // 自动播放背景音乐
+            autoplayMusic();
+            // 初始化游戏
+            initGame();
+        });
+
+        // 页面加载完成后初始化音频设置
+        window.addEventListener('DOMContentLoaded', function() {
+            // 设置音量
+            backgroundMusic.volume = 0.3; // 设置音量为30%
+            errorSound.volume = 0.5; // 设置错误音效音量为50%
+        });
+    </script>
+</body>
+</html>
